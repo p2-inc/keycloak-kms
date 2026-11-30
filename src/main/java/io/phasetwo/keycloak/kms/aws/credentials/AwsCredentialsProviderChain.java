@@ -106,7 +106,8 @@ public class AwsCredentialsProviderChain implements AwsCredentialsProvider {
       throw new KmsException(
           "No AWS credentials available. Configure a role (IRSA, EKS Pod Identity, ECS task role or"
               + " EC2 instance profile), set AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY, or set"
-              + " --spi-kms--aws--access-key-id and --spi-kms--aws--secret-access-key. Sources"
+              + " --spi-kms--aws--static-credentials (or --spi-kms--aws--access-key-id and"
+              + " --spi-kms--aws--secret-access-key). Sources"
               + " tried, in order: "
               + (lastTried.isEmpty()
                   ? String.join(", ", sources.stream().map(AwsCredentialsProvider::name).toList())
