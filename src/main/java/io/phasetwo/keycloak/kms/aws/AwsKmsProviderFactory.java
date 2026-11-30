@@ -55,8 +55,11 @@ public class AwsKmsProviderFactory implements KmsProviderFactory {
     this.keyId = config.get("keyId");
 
     StaticCredentialsProvider staticCredentials =
-        new StaticCredentialsProvider(
-            config.get("accessKeyId"), config.get("secretAccessKey"), config.get("sessionToken"));
+        StaticCredentialsProvider.fromConfig(
+            config.get("staticCredentials"),
+            config.get("accessKeyId"),
+            config.get("secretAccessKey"),
+            config.get("sessionToken"));
     AwsCredentialsProviderChain base = AwsCredentialsProviderChain.standard(env, staticCredentials);
 
     String roleArn = config.get("roleArn");
@@ -173,6 +176,15 @@ public class AwsKmsProviderFactory implements KmsProviderFactory {
         .name("endpoint")
         .type(ProviderConfigProperty.STRING_TYPE)
         .helpText("Override the KMS endpoint URL. For LocalStack and tests.")
+        .add()
+        .property()
+        .name("staticCredentials")
+        .type(ProviderConfigProperty.PASSWORD)
+        .secret(true)
+        .helpText(
+            "Static credentials as one value, <access-key-id>:<secret-access-key>[:<session-token>],"
+                + " so a rotation changes both in one restart. Wins over accessKeyId,"
+                + " secretAccessKey and sessionToken. Discouraged for the same reason they are.")
         .add()
         .property()
         .name("accessKeyId")

@@ -38,6 +38,61 @@ class CredentialSourcesTest {
       assertNull(new StaticCredentialsProvider(null, "secret", null).resolveOrNull());
       assertNull(new StaticCredentialsProvider(null, null, null).resolveOrNull());
     }
+
+    @Test
+    @DisplayName("one option carries the id, the secret and an optional session token")
+    void combined() {
+      AwsCredentials c =
+          StaticCredentialsProvider.fromConfig("AKID:se/cr+et=", null, null, null).resolveOrNull();
+      assertNotNull(c);
+      assertEquals("AKID", c.accessKeyId());
+      assertEquals("se/cr+et=", c.secretAccessKey());
+      assertNull(c.sessionToken());
+      assertEquals("static-config", c.source());
+
+      AwsCredentials t =
+          StaticCredentialsProvider.fromConfig(" ASIA:secret:tok/en== ", null, null, null)
+              .resolveOrNull();
+      assertEquals("ASIA", t.accessKeyId());
+      assertEquals("tok/en==", t.sessionToken());
+    }
+
+    @Test
+    @DisplayName("the one option wins over the separate ones, so either form can be removed first")
+    void combinedWins() {
+      AwsCredentials c =
+          StaticCredentialsProvider.fromConfig("NEWID:newsecret", "OLDID", "oldsecret", "oldtok")
+              .resolveOrNull();
+      assertEquals("NEWID", c.accessKeyId());
+      assertEquals("newsecret", c.secretAccessKey());
+      assertNull(c.sessionToken());
+    }
+
+    @Test
+    @DisplayName("without the one option, the separate ones apply as before")
+    void separate() {
+      AwsCredentials c =
+          StaticCredentialsProvider.fromConfig(null, "AKID", "secret", null).resolveOrNull();
+      assertEquals("AKID", c.accessKeyId());
+      assertNull(StaticCredentialsProvider.fromConfig(" ", null, null, null).resolveOrNull());
+    }
+
+    @Test
+    @DisplayName("a malformed one option fails, without the value in the message")
+    void combinedMalformed() {
+      for (String bad :
+          new String[] {
+            "AKIDXYZ", ":S3CR3TVAL", "AKIDXYZ:", "AKIDXYZ:S3CR3TVAL:tok:extra", "AKIDXYZ: "
+          }) {
+        KmsException e =
+            assertThrows(
+                KmsException.class,
+                () -> StaticCredentialsProvider.fromConfig(bad, null, null, null),
+                bad);
+        assertFalse(e.getMessage().contains("AKIDXYZ"), e.getMessage());
+        assertFalse(e.getMessage().contains("S3CR3TVAL"), e.getMessage());
+      }
+    }
   }
 
   @Nested

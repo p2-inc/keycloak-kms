@@ -10,6 +10,7 @@ Set at startup, for the whole server.
 | `--spi-kms--aws--region` | `AWS_REGION`, then `AWS_DEFAULT_REGION` | Region of the KMS endpoint. No default — signing against the wrong region fails with an error that never mentions regions. |
 | `--spi-kms--aws--key-id` | *(none)* | Default symmetric CMK for envelope mode: an ARN, a key id, or `alias/name`. |
 | `--spi-kms--aws--endpoint` | derived from region | Override the endpoint URL. For LocalStack and tests. |
+| `--spi-kms--aws--static-credentials` | *(none)* | Static credentials as one value: `<access-key-id>:<secret-access-key>`, optionally `:<session-token>`. Use this rather than the three options below wherever a configuration change restarts Keycloak: rotating them one at a time starts a server with a mismatched pair, which refuses to start. Wins over them if both are set. Discouraged, like any static key — see [aws-setup.md](aws-setup.md#static-keys). |
 | `--spi-kms--aws--access-key-id` | *(none)* | Static credentials. Discouraged — see [aws-setup.md](aws-setup.md#3-credentials). |
 | `--spi-kms--aws--secret-access-key` | *(none)* | |
 | `--spi-kms--aws--session-token` | *(none)* | If the static credentials are temporary. |

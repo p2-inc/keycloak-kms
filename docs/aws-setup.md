@@ -105,7 +105,7 @@ No access keys. The extension resolves credentials in this order and logs which 
 
 | Order | Source | Detected by |
 |---|---|---|
-| 1 | Extension config | `--spi-kms--aws--access-key-id` / `--secret-access-key` |
+| 1 | Extension config | `--spi-kms--aws--static-credentials`, or `--spi-kms--aws--access-key-id` / `--secret-access-key` |
 | 2 | Environment | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` |
 | 3 | EKS Pod Identity | `AWS_CONTAINER_CREDENTIALS_FULL_URI` + `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE` |
 | 4 | ECS task role | `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` |
@@ -192,6 +192,30 @@ are still a long-lived secret; a role assumed with a pod's or instance's own ide
 Supported, documented, and discouraged: storing a long-lived AWS secret in the Keycloak
 configuration in order to protect keys in the Keycloak database moves the problem rather than
 solving it. Use it only where there is genuinely no role to assume.
+
+Give the key as one option, so a rotation changes the id and the secret together:
+
+```
+KC_SPI_KMS__AWS__STATIC_CREDENTIALS=<access-key-id>:<secret-access-key>
+```
+
+The separate `--access-key-id` and `--secret-access-key` options still work, but they can't be
+rotated safely wherever each configuration change restarts Keycloak (a hosting platform's
+environment variables, for example). Changing one of them starts a server with the new id and the
+old secret. It cannot reach the key, so it refuses to start, and a rolling restart then never
+completes.
+
+To rotate:
+
+1. Create a second access key for the IAM user. An IAM user can have two.
+2. Set `--spi-kms--aws--static-credentials` to the new pair, and restart.
+3. Check the log line `AWS credentials resolved from static-config (<new key id>)`, and that
+   CloudTrail shows `Decrypt` calls from the new key id.
+4. Deactivate the old key, and delete it once nothing has used it for a while.
+
+To move from the separate options to the single one, add `--spi-kms--aws--static-credentials` with
+the same pair first and restart, then remove the separate options. Each step starts with a working
+pair. Removing the separate options first would leave a server with no static credentials.
 
 ## 4. Operating it
 
